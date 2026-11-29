@@ -1,39 +1,96 @@
-import { useState } from 'react'
-import MetricsCards from '../components/MetricsCards'
-import { runSimulation } from '../services/api'
+import { useEffect, useRef, useState } from 'react'
+import { runSimulation } from '../lib/api'
+import { usePersistentState } from '../lib/hooks'
+import { DEFAULT_LIMITS, DEFAULT_SCENARIO, SCENARIO_RULES, LIMIT_RULES, scenarioPayload, limitsPayload, checkFeasible } from '../lib/shared'
+import { downloadFile } from '../lib/metrics'
+import { NumberField, Segmented, hasErrors } from '../components/Field'
+import LimitsFields from '../components/LimitsFields'
+import { Busy, ConstraintGauges, Empty, Notice, PageHead, Panel, Tiles } from '../components/Parts'
+import { IconDownload, IconPlay } from '../components/Icons'
 
-const initial = { txPower: 21, antennas: 8, frequency: 2.5, distance: 50, bandwidth: 100, duration: 360 }
+const PRESETS = {
+  'Référence': { txPower: 21, antennas: 8, distance: 50 },
+  'Économe': { txPower: 4, antennas: 4, distance: 50 },
+  'Rapproché': { txPower: 21, antennas: 16, distance: 20 },
+  'Longue portée': { txPower: 21, antennas: 8, distance: 200 },
+}
 
-export default function Simulation({ onResult }) {
-  const [form, setForm] = useState(initial)
-  const [data, setData] = useState(null)
+export default function Simulation({ runs }) {
+  const [design, setDesign] = usePersistentState('sim:design', { txPower: 21, antennas: 8 })
+  const [scenario, setScenario] = usePersistentState('scenario', DEFAULT_SCENARIO)
+  const [limits, setLimits] = usePersistentState('limits', DEFAULT_LIMITS)
+  const [data, setData] = usePersistentState('last:simulation', null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const update = (key, value) => setForm((old) => ({ ...old, [key]: value }))
+  const started = useRef(false)
 
-  async function submit(event) {
-    event.preventDefault(); setBusy(true); setError(''); setData(null)
+  const invalid = hasErrors(scenario, SCENARIO_RULES) || hasErrors(design, { txPower: [0.01, 1000] }) || hasErrors(limits, LIMIT_RULES)
+
+  async function run(d = design, s = scenario) {
+    setBusy(true); setError('')
     try {
       const result = await runSimulation({
-        design: { tx_power_w: Number(form.txPower), n_antennas: Number(form.antennas) },
-        scenario: { frequency_hz: Number(form.frequency) * 1e9, distance_m: Number(form.distance), bandwidth_hz: Number(form.bandwidth) * 1e6, operation_duration_s: Number(form.duration) },
+        design: { tx_power_w: Number(d.txPower), n_antennas: Number(d.antennas) },
+        scenario: scenarioPayload(s),
       })
-      setData(result); onResult?.(result)
-    } catch (err) { setError(err.message) } finally { setBusy(false) }
+      setData(result)
+      runs.add({ kind: 'simulation', title: `${result.design.tx_power_w} W · ${result.design.n_antennas} antennes · ${result.scenario.distance_m} m`, metrics: result.metrics, result })
+    } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
+  useEffect(() => { if (!data && !started.current) { started.current = true; run() } }, []) // eslint-disable-line
 
-  return <section className="page-section">
-    <div className="page-title"><div><div className="eyebrow">MOTEUR PHYSIQUE</div><h2>Simulation d’un scénario réseau</h2><p className="muted">Définis les caractéristiques de la station et de la liaison radio.</p></div></div>
-    <form className="panel form-grid" onSubmit={submit}>
-      <label>Puissance d’émission (W)<input type="number" min="0.01" step="0.1" value={form.txPower} onChange={e => update('txPower', e.target.value)} required /></label>
-      <label>Nombre d’antennes<select value={form.antennas} onChange={e => update('antennas', e.target.value)}>{[2,4,8,16].map(n => <option key={n}>{n}</option>)}</select></label>
-      <label>Fréquence (GHz)<input type="number" min="0.1" max="6" step="0.01" value={form.frequency} onChange={e => update('frequency', e.target.value)} required /></label>
-      <label>Distance (m)<input type="number" min="0.1" step="1" value={form.distance} onChange={e => update('distance', e.target.value)} required /></label>
-      <label>Bande passante (MHz)<input type="number" min="0.1" step="1" value={form.bandwidth} onChange={e => update('bandwidth', e.target.value)} required /></label>
-      <label>Durée (secondes)<input type="number" min="0.1" step="1" value={form.duration} onChange={e => update('duration', e.target.value)} required /></label>
-      <div className="form-actions"><button disabled={busy}>{busy ? 'Simulation en cours…' : 'Exécuter la simulation'}</button></div>
-    </form>
-    {error && <div className="error-box">{error}</div>}
-    {data && <div className="result-section"><div className="section-heading"><div><h3>Résultats de la simulation</h3><p className="muted">{data.design.tx_power_w} W · {data.design.n_antennas} antennes · {(data.scenario.frequency_hz / 1e9).toFixed(2)} GHz</p></div></div><MetricsCards metrics={data.metrics} /><p className="notice">Le SAR affiché est un proxy 1D sur une colonne de tissus. Consulte les hypothèses retournées par l’API avant toute interprétation physique.</p></div>}
-  </section>
+  const applyPreset = (name) => {
+    const p = PRESETS[name]
+    const d = { txPower: p.txPower, antennas: p.antennas }, s = { ...scenario, distance: p.distance }
+    setDesign(d); setScenario(s); run(d, s)
+  }
+  const verdict = data ? checkFeasible(data.metrics, limitsPayload(limits)) : null
+
+  return <>
+    <PageHead title="Simulation d’un scénario"
+      actions={data && <button className="btn ghost small" onClick={() => downloadFile('simulation.json', JSON.stringify(data, null, 2))}><IconDownload />Exporter</button>}>
+      Évaluez une configuration de station : exposition, élévation de température, qualité de liaison, énergie et coût.
+    </PageHead>
+    <div className="workbench">
+      <aside className="stack">
+        <Panel title="Configuration">
+          <div className="fields">
+            <div className="field"><div className="lab">Scénarios types</div>
+              <div className="chips">{Object.keys(PRESETS).map(n => <button key={n} className="chip" type="button" onClick={() => applyPreset(n)}>{n}</button>)}</div></div>
+            <NumberField label="Puissance d’émission" unit="W" value={design.txPower} min={0.01} max={1000} sliderMax={50} step="0.5" slider onChange={v => setDesign({ ...design, txPower: v })} />
+            <Segmented label="Nombre d’antennes" options={[2, 4, 8, 16]} value={design.antennas} onChange={v => setDesign({ ...design, antennas: v })} />
+            <div className="form-sep" /><div className="form-title">Liaison radio</div>
+            <NumberField label="Fréquence" unit="GHz" value={scenario.frequency} min={0.1} max={6} step="0.1" slider onChange={v => setScenario({ ...scenario, frequency: v })} />
+            <NumberField label="Distance" unit="m" value={scenario.distance} min={0.1} step="1" onChange={v => setScenario({ ...scenario, distance: v })} />
+            <NumberField label="Bande passante" unit="MHz" value={scenario.bandwidth} min={0.1} step="10" onChange={v => setScenario({ ...scenario, bandwidth: v })} />
+            <NumberField label="Durée d’exposition" unit="s" value={scenario.duration} min={0.1} step="10" onChange={v => setScenario({ ...scenario, duration: v })} />
+            <button className="btn" disabled={busy || invalid} onClick={() => run()}>{busy ? <Busy /> : <IconPlay />}{busy ? 'Calcul en cours' : 'Lancer la simulation'}</button>
+          </div>
+        </Panel>
+        <Panel title="Limites de référence" sub="Utilisées pour les marges, ici et dans les autres pages.">
+          <LimitsFields limits={limits} onChange={setLimits} />
+        </Panel>
+      </aside>
+      <div className="stack">
+        {error && <Notice kind="error"><b>Simulation impossible.</b> {error}</Notice>}
+        {!data && !error && <Empty title="Aucun résultat">Lancez une simulation pour voir les marges par rapport aux limites.</Empty>}
+        {data && <>
+          <Panel title="Marge par rapport aux contraintes"
+            sub={`${data.design.tx_power_w} W · ${data.design.n_antennas} antennes · ${(data.scenario.frequency_hz / 1e9).toFixed(2)} GHz · ${data.scenario.distance_m} m`}
+            actions={<span className={`pill ${verdict.feasible ? 'ok' : 'bad'}`}>{verdict.feasible ? 'Contraintes respectées' : 'Contrainte violée'}</span>}>
+            <ConstraintGauges metrics={data.metrics} limits={limitsPayload(limits)} />
+          </Panel>
+          <Panel title="Indicateurs détaillés"><Tiles metrics={data.metrics} /></Panel>
+          <Panel title="Hypothèses du modèle">
+            <div className="scope">
+              <div><b>Exposition</b><span>{data.model_scope.exposure_model}</span></div>
+              <div><b>Propagation</b><span>{data.model_scope.propagation_model}</span></div>
+              <div><b>Thermique</b><span>{data.model_scope.thermal_model}</span></div>
+              <div><b>Membrane</b><span>{data.model_scope.membrane_model}</span></div>
+            </div>
+          </Panel>
+        </>}
+      </div>
+    </div>
+  </>
 }

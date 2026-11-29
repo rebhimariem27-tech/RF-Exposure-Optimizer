@@ -1,5 +1,8 @@
 import numpy as np
 
+# np.trapz a été supprimé dans NumPy 2.x au profit de np.trapezoid.
+_trapezoid = getattr(np, "trapezoid", None) or np.trapz
+
 
 # Speed of light in vacuum (m/s)
 C0 = 299_792_458.0
@@ -161,7 +164,7 @@ def calculate_array_directivity(
     ) * dphi
 
     # Integration over theta
-    total_radiated_power = np.trapz(
+    total_radiated_power = _trapezoid(
         integral_phi,
         theta
     )

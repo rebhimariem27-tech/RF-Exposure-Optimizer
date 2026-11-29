@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { fmt } from '../lib/metrics'
+import { tr } from '../lib/i18n'
 
 export function niceTicks(min, max, count = 4) {
   if (min === max) { const d = Math.abs(min) * 0.1 || 1; min -= d; max += d }
@@ -37,26 +38,26 @@ export function ConvergenceChart({ history }) {
   const step = Math.max(1, Math.ceil(history.length / 8))
   return (
     <div className="chart-wrap">
-      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Convergence du PSO : meilleure valeur de fitness par itération"
+      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={tr("Convergence du PSO : meilleure valeur de fitness par itération")}
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs><linearGradient id="areaGrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style={{ stopColor: 'var(--ink)', stopOpacity: .14 }} /><stop offset="1" style={{ stopColor: 'var(--ink)', stopOpacity: 0 }} /></linearGradient></defs>
         {geo.ticks.map(t => <g key={t}><line className="grid" x1={m.l} x2={W - m.r} y1={geo.y(t)} y2={geo.y(t)} /><text x={m.l - 10} y={geo.y(t) + 4} textAnchor="end">{fmt(t, 3)}</text></g>)}
         {history.map((_, i) => (i % step === 0 || i === history.length - 1) && <text key={i} x={geo.x(i)} y={H - 14} textAnchor="middle">{i + 1}</text>)}
-        <text x={(W + m.l) / 2} y={H + 4} textAnchor="middle" style={{ fontSize: 11.5 }}>Itération</text>
+        <text x={(W + m.l) / 2} y={H + 4} textAnchor="middle" style={{ fontSize: 11.5 }}>{tr("Itération")}</text>
         <line className="axis" x1={m.l} x2={W - m.r} y1={H - m.b} y2={H - m.b} />
         <path className="area" d={geo.area} />
         <path key={geo.line} className="line draw" pathLength="1" d={geo.line} />
         {geo.settle >= 0 && <g>
           <circle className="best best-pop" cx={geo.pts[geo.settle][0]} cy={geo.pts[geo.settle][1]} r="6" />
-          <text x={Math.min(geo.pts[geo.settle][0] + 12, W - 130)} y={geo.pts[geo.settle][1] - 12} className="best-label" style={{ fill: 'var(--exposure-deep)', fontWeight: 600, fontSize: 12 }}>Optimum atteint à l’itération {geo.settle + 1}</text>
+          <text x={Math.min(geo.pts[geo.settle][0] + 12, W - 130)} y={geo.pts[geo.settle][1] - 12} className="best-label" style={{ fill: 'var(--exposure-deep)', fontWeight: 600, fontSize: 12 }}>{tr("Optimum atteint à l’itération")} {geo.settle + 1}</text>
         </g>}
         {hover !== null && <g className="tip">
           <line className="grid" x1={geo.pts[hover][0]} x2={geo.pts[hover][0]} y1={m.t} y2={H - m.b} style={{ stroke: '#aab6c2' }} />
           <circle className="pt" cx={geo.pts[hover][0]} cy={geo.pts[hover][1]} r="5" />
           <g transform={`translate(${Math.min(Math.max(geo.pts[hover][0] - 62, m.l), W - 140)},${Math.max(geo.pts[hover][1] - 58, 4)})`}>
             <rect width="124" height="42" rx="8" />
-            <text x="12" y="18">Itération {hover + 1}</text>
-            <text className="sub" x="12" y="34">fitness {fmt(history[hover], 5)}</text>
+            <text x="12" y="18">{tr("Itération")} {hover + 1}</text>
+            <text className="sub" x="12" y="34">{tr("fitness")} {fmt(history[hover], 5)}</text>
           </g>
         </g>}
       </svg>
@@ -74,7 +75,7 @@ export function PolarPattern({ theta, db, steering, floor = -40 }) {
   const sx = cx + R * Math.sin((steering * Math.PI) / 180), sy = cy - R * Math.cos((steering * Math.PI) / 180)
   return (
     <div className="polar-wrap">
-      <svg className="polar" viewBox={`0 0 ${S} 290`} role="img" aria-label={`Diagramme de rayonnement, pointage ${steering}°`}>
+      <svg className="polar" viewBox={`0 0 ${S} 290`} role="img" aria-label={tr('Diagramme de rayonnement, pointage {a}°', { a: steering })}>
         {rings.map(r => <g key={r}>
           <path className="ring" d={`M${cx - rOf(r)},${cy}A${rOf(r)},${rOf(r)} 0 0 1 ${cx + rOf(r)},${cy}`} />
           <text x={cx + 5} y={cy - rOf(r) + 12}>{r} dB</text>

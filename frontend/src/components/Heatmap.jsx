@@ -1,4 +1,5 @@
 import { fmt } from '../lib/metrics'
+import { tr } from '../lib/i18n'
 
 const RAMPS = {
   exposure: ['#fdeee9', '#a8301a'],
@@ -23,22 +24,22 @@ export default function Heatmap({ powers, antennas, cells, metricKey, scale, ram
     return (v - lo) / (hi - lo)
   }
   return (
-    <div className="hm" style={{ gridTemplateColumns: `64px repeat(${powers.length}, minmax(0, 1fr))` }} role="grid" aria-label="Carte de l’espace de conception">
+    <div className="hm" style={{ gridTemplateColumns: `64px repeat(${powers.length}, minmax(0, 1fr))` }} role="grid" aria-label={tr("Carte de l’espace de conception")}>
       <div />
       {powers.map(p => <div key={p} className="hm-head">{fmt(p, 2)} W</div>)}
       {antennas.map((n, r) => (
         <div key={n} style={{ display: 'contents' }} role="row">
-          <div className="hm-ylab">{n} ant.</div>
+          <div className="hm-ylab">{n} {tr('ant.')}</div>
           {powers.map((p, c) => {
             const cell = cells[r][c]
-            if (!cell.metrics) return <div key={p} className="hm-cell" style={{ background: 'var(--line)', color: 'var(--faint)', cursor: 'help' }} title={cell.error}>n/d</div>
+            if (!cell.metrics) return <div key={p} className="hm-cell" style={{ background: 'var(--line)', color: 'var(--faint)', cursor: 'help' }} title={cell.error}>{tr("n/d")}</div>
             const { bg, dark } = ramp(rampName, tOf(cell.metrics[metricKey]))
             const isSel = selected && selected[0] === r && selected[1] === c
             const isOpt = optimum && optimum[0] === r && optimum[1] === c
             return <button key={p} type="button" aria-pressed={!!isSel}
               className={`hm-cell${cell.feasible ? '' : ' bad'}${isOpt ? ' opt' : ''}${reveal ? ' reveal' : ''}`}
               style={{ background: bg, color: dark ? '#fff' : '#0e141b', '--r': r, '--c': c }}
-              title={`${n} antennes · ${fmt(p, 2)} W · ${cell.feasible ? 'contraintes respectées' : 'contraintes violées'}`}
+              title={tr('{n} antennes · {p} W · {s}', { n, p: fmt(p, 2), s: tr(cell.feasible ? 'contraintes respectées' : 'contraintes violées') })}
               onClick={() => onSelect([r, c])}><span>{fmt(cell.metrics[metricKey], digits)}</span></button>
           })}
         </div>

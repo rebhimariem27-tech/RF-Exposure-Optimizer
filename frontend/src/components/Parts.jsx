@@ -5,6 +5,7 @@ import { useMounted } from '../lib/motion'
 import { AnimatedNumber } from './Motion'
 import Info from './Info'
 import Art from './Art'
+import { tr } from '../lib/i18n'
 
 export function Notice({ kind = 'warn', children }) {
   return <div className={`notice ${kind === 'warn' ? '' : kind}`} role={kind === 'error' ? 'alert' : undefined}>
@@ -29,9 +30,9 @@ export function Tiles({ metrics, keys = ['sar10g_w_kg', 'delta_t_max_k', 'delta_
   if (!metrics) return null
   return <div className="tiles">
     {keys.map(k => <div className="tile" key={k}>
-      <span className="k">{METRICS[k].label}{TERM_OF[k] && <Info term={TERM_OF[k]} />}</span>
+      <span className="k">{tr(METRICS[k].label)}{TERM_OF[k] && <Info term={TERM_OF[k]} />}</span>
       <span className="v"><AnimatedNumber value={metrics[k]} /></span>
-      <span className="u">{METRICS[k].unit}</span>
+      <span className="u">{tr(METRICS[k].unit)}</span>
     </div>)}
   </div>
 }
@@ -50,39 +51,39 @@ export function MarginGauge({ metricKey, value, limit, limitLabel }) {
     over = value > limit
     const ratio = value > 0 ? limit / value : Infinity
     note = over
-      ? <b className="bad">Dépasse la limite de ×{fmt(value / limit, 2)}</b>
-      : <>Marge : <b>×{fmt(ratio, ratio > 100 ? 0 : 1)}</b> sous la limite</>
+      ? <b className="bad">{tr("Dépasse la limite de ×")}{fmt(value / limit, 2)}</b>
+      : <>{tr("Marge :")} <b>×{fmt(ratio, ratio > 100 ? 0 : 1)}</b> {tr("sous la limite")}</>
   } else {
     const hi = Math.max(value, limit) * 1.2 || 1
     pos = value / hi
     over = value < limit
     const diff = value - limit
     note = over
-      ? <b className="bad">{fmt(Math.abs(diff))} {m.unit} sous le minimum</b>
-      : <>Marge : <b>+{fmt(diff)} {m.unit}</b> au-dessus du minimum</>
+      ? <b className="bad">{fmt(Math.abs(diff))} {m.unit} {tr("sous le minimum")}</b>
+      : <>{tr("Marge :")} <b>+{fmt(diff)} {m.unit}</b> {tr("au-dessus du minimum")}</>
   }
   const limitPos = lower ? (Math.log10(limit) - (Math.log10(limit) - 7)) / 7.5 : limit / (Math.max(value, limit) * 1.2 || 1)
   return (
     <div className="gauge-row">
       <div className="gauge-top">
-        <span className="gauge-name">{m.label}{TERM_OF[metricKey] && <Info term={TERM_OF[metricKey]} />}</span>
+        <span className="gauge-name">{tr(m.label)}{TERM_OF[metricKey] && <Info term={TERM_OF[metricKey]} />}</span>
         <span className="gauge-val"><AnimatedNumber value={value} /><small>{m.unit}</small></span>
       </div>
-      <div className="gauge-track" role="img" aria-label={`${m.label} : ${fmt(value)} ${m.unit}, limite ${fmt(limit)} ${m.unit}`}>
+      <div className="gauge-track" role="img" aria-label={tr('{label} : {v} {u}, limite {l} {u}', { label: tr(m.label), v: fmt(value), u: m.unit, l: fmt(limit) })}>
         <div className={`gauge-fill ${lower ? 'lower' : ''} ${over ? 'over' : ''}`} style={{ width: mounted ? `${Math.max(1.5, Math.min(100, pos * 100))}%` : '0%' }} />
         <div className="gauge-limit" style={{ left: `${limitPos * 100}%` }} data-label={`${limitLabel} ${fmt(limit)} ${m.unit}`} />
       </div>
-      <div className="gauge-note" style={{ marginTop: 14 }}><span>{note}</span>{lower && <span style={{ color: 'var(--faint)' }}>échelle logarithmique</span>}</div>
+      <div className="gauge-note" style={{ marginTop: 14 }}><span>{note}</span>{lower && <span style={{ color: 'var(--faint)' }}>{tr("échelle logarithmique")}</span>}</div>
     </div>
   )
 }
 
 export function ConstraintGauges({ metrics, limits }) {
   return <div className="gauges">
-    <MarginGauge metricKey="sar10g_w_kg" value={metrics.sar10g_w_kg} limit={limits.sar_limit_w_kg} limitLabel="Limite" />
-    <MarginGauge metricKey="delta_t_max_k" value={metrics.delta_t_max_k} limit={limits.delta_t_limit_k} limitLabel="Limite" />
-    <MarginGauge metricKey="bitrate_mbps" value={metrics.bitrate_mbps} limit={limits.minimum_bitrate_mbps} limitLabel="Cible" />
-    <MarginGauge metricKey="sinr_db" value={metrics.sinr_db} limit={limits.minimum_sinr_db} limitLabel="Minimum" />
+    <MarginGauge metricKey="sar10g_w_kg" value={metrics.sar10g_w_kg} limit={limits.sar_limit_w_kg} limitLabel={tr("Limite")} />
+    <MarginGauge metricKey="delta_t_max_k" value={metrics.delta_t_max_k} limit={limits.delta_t_limit_k} limitLabel={tr("Limite")} />
+    <MarginGauge metricKey="bitrate_mbps" value={metrics.bitrate_mbps} limit={limits.minimum_bitrate_mbps} limitLabel={tr("Cible")} />
+    <MarginGauge metricKey="sinr_db" value={metrics.sinr_db} limit={limits.minimum_sinr_db} limitLabel={tr("Minimum")} />
   </div>
 }
 

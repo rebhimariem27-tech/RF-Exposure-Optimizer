@@ -12,6 +12,7 @@ import { useToast } from '../components/Toast'
 import { AnimatedNumber } from '../components/Motion'
 import PsoPlayground from '../components/PsoPlayground'
 import Info from '../components/Info'
+import { tr } from '../lib/i18n'
 
 const WEIGHT_KEYS = ['sar', 'temperature', 'membrane', 'energy', 'qos', 'cost']
 const WEIGHT_PRESETS = {
@@ -61,9 +62,9 @@ export default function Optimization({ runs }) {
       const result = await runOptimization(payload)
       setData({ ...result, _limits: limitsPayload(limits) })
       const o = result.optimization
-      toast('Optimisation terminée', { detail: `${fmt(o.best_design.tx_power_w, 2)} W · ${o.best_design.n_antennas} antennes` })
-      runs.add({ kind: 'optimization', title: `PSO → ${fmt(o.best_design.tx_power_w, 2)} W · ${o.best_design.n_antennas} antennes`, metrics: o.metrics, result })
-    } catch (e) { setError(e.message); toast('Optimisation impossible', { kind: 'bad' }) } finally { setBusy(false) }
+      toast(tr('Optimisation terminée'), { detail: tr('{p} W · {n} antennes', { p: fmt(o.best_design.tx_power_w, 2), n: o.best_design.n_antennas }) })
+      runs.add({ kind: 'optimization', title: tr('PSO → {p} W · {n} antennes', { p: fmt(o.best_design.tx_power_w, 2), n: o.best_design.n_antennas }), metrics: o.metrics, result })
+    } catch (e) { setError(e.message); toast(tr('Optimisation impossible'), { kind: 'bad' }) } finally { setBusy(false) }
   }
 
   const o = data?.optimization
@@ -71,84 +72,84 @@ export default function Optimization({ runs }) {
   const bigMargin = o && o.metrics.sar10g_w_kg < lim.sar_limit_w_kg / 1000 && o.metrics.delta_t_max_k < lim.delta_t_limit_k / 1000
 
   return <>
-    <PageHead title="Optimisation PSO"
-      actions={data && <button className="btn ghost small" onClick={() => { downloadFile('optimisation.json', JSON.stringify(data, null, 2)); toast('Export téléchargé', { detail: 'optimisation.json' }) }}><IconDownload />Exporter</button>}>
-      Un essaim de particules explore les couples puissance / nombre d’antennes et évalue chacun avec le simulateur physique.
+    <PageHead title={tr("Optimisation PSO")}
+      actions={data && <button className="btn ghost small" onClick={() => { downloadFile('optimisation.json', JSON.stringify(data, null, 2)); toast(tr('Export téléchargé'), { detail: 'optimisation.json' }) }}><IconDownload />{tr("Exporter")}</button>}>
+      {tr('Un essaim de particules explore les couples puissance / nombre d’antennes et évalue chacun avec le simulateur physique.')}
     </PageHead>
     <div className="workbench">
       <aside>
         <Panel>
-          <div className="tabs" role="tablist">{TABS.map(([id, l]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{l}</button>)}</div>
+          <div className="tabs" role="tablist">{TABS.map(([id, l]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{tr(l)}</button>)}</div>
           {tab === 'scenario' && <div className="fields">
-            <NumberField label="Fréquence" unit="GHz" value={scenario.frequency} min={0.1} max={6} step="0.1" slider onChange={v => setScenario({ ...scenario, frequency: v })} />
-            <NumberField label="Distance" unit="m" value={scenario.distance} min={0.1} step="1" onChange={v => setScenario({ ...scenario, distance: v })} />
-            <NumberField label="Bande passante" unit="MHz" value={scenario.bandwidth} min={0.1} step="10" onChange={v => setScenario({ ...scenario, bandwidth: v })} />
-            <NumberField label="Durée d’exposition" unit="s" value={scenario.duration} min={0.1} step="10" onChange={v => setScenario({ ...scenario, duration: v })} />
-            <div className="form-sep" /><div className="form-title">Configuration initiale (point de comparaison)</div>
-            <NumberField label="Puissance initiale" unit="W" value={form.basePower} min={0.01} step="0.5" onChange={set('basePower')} />
-            <div className="field"><div className="lab">Antennes initiales</div>
+            <NumberField label={tr("Fréquence")} unit="GHz" value={scenario.frequency} min={0.1} max={6} step="0.1" slider onChange={v => setScenario({ ...scenario, frequency: v })} />
+            <NumberField label={tr("Distance")} unit="m" value={scenario.distance} min={0.1} step="1" onChange={v => setScenario({ ...scenario, distance: v })} />
+            <NumberField label={tr("Bande passante")} unit="MHz" value={scenario.bandwidth} min={0.1} step="10" onChange={v => setScenario({ ...scenario, bandwidth: v })} />
+            <NumberField label={tr("Durée d’exposition")} unit="s" value={scenario.duration} min={0.1} step="10" onChange={v => setScenario({ ...scenario, duration: v })} />
+            <div className="form-sep" /><div className="form-title">{tr("Configuration initiale (point de comparaison)")}</div>
+            <NumberField label={tr("Puissance initiale")} unit="W" value={form.basePower} min={0.01} step="0.5" onChange={set('basePower')} />
+            <div className="field"><div className="lab">{tr("Antennes initiales")}</div>
               <div className="seg">{[2, 4, 8, 16].map(n => <button key={n} type="button" aria-pressed={Number(form.baseAntennas) === n} onClick={() => set('baseAntennas')(n)}>{n}</button>)}</div></div>
           </div>}
           {tab === 'search' && <div className="fields">
-            <NumberField label="Particules" hint="plus = plus exhaustif" value={form.particles} min={2} max={200} step="1" slider onChange={set('particles')} />
-            <NumberField label="Itérations" value={form.iterations} min={1} max={1000} step="1" slider onChange={set('iterations')} />
-            <NumberField label="Puissance minimale" unit="W" value={form.minPower} min={0.01} step="0.5" onChange={set('minPower')} />
-            <NumberField label="Puissance maximale" unit="W" value={form.maxPower} min={0.02} step="0.5" onChange={set('maxPower')} />
-            <div className="field"><div className="lab">Nombres d’antennes autorisés</div>
+            <NumberField label={tr("Particules")} hint={tr("plus = plus exhaustif")} value={form.particles} min={2} max={200} step="1" slider onChange={set('particles')} />
+            <NumberField label={tr("Itérations")} value={form.iterations} min={1} max={1000} step="1" slider onChange={set('iterations')} />
+            <NumberField label={tr("Puissance minimale")} unit="W" value={form.minPower} min={0.01} step="0.5" onChange={set('minPower')} />
+            <NumberField label={tr("Puissance maximale")} unit="W" value={form.maxPower} min={0.02} step="0.5" onChange={set('maxPower')} />
+            <div className="field"><div className="lab">{tr("Nombres d’antennes autorisés")}</div>
               <div className="chips">{[2, 4, 8, 16].map(n => <button key={n} type="button" className="chip" aria-pressed={form.antennas.includes(n)} onClick={() => toggleAntenna(n)}>{n}</button>)}</div></div>
-            <NumberField label="Graine aléatoire" hint="reproductibilité" value={form.seed} step="1" onChange={set('seed')} />
+            <NumberField label={tr("Graine aléatoire")} hint={tr("reproductibilité")} value={form.seed} step="1" onChange={set('seed')} />
           </div>}
           {tab === 'limits' && <LimitsFields limits={limits} onChange={setLimits} />}
           {tab === 'weights' && <div className="fields">
-            <div className="chips">{Object.keys(WEIGHT_PRESETS).map(n => <button key={n} type="button" className="chip" onClick={() => setWeights(WEIGHT_PRESETS[n])}>{n}</button>)}</div>
+            <div className="chips">{Object.keys(WEIGHT_PRESETS).map(n => <button key={n} type="button" className="chip" onClick={() => setWeights(WEIGHT_PRESETS[n])}>{tr(n)}</button>)}</div>
             {WEIGHT_KEYS.map(k => <div className="weight-row" key={k}>
-              <label className="lab" htmlFor={`w-${k}`}>{COMPONENT_LABELS[k]}</label>
+              <label className="lab" htmlFor={`w-${k}`}>{tr(COMPONENT_LABELS[k])}</label>
               <output>{wSum > 0 ? Math.round(Number(weights[k]) / wSum * 100) : 0} %</output>
               <input id={`w-${k}`} type="range" min="0" max="10" step="1" value={weights[k]} style={{ '--p': `${weights[k] * 10}%` }} onChange={e => setWeights({ ...weights, [k]: Number(e.target.value) })} />
             </div>)}
-            {wSum <= 0 && <div className="err" style={{ color: 'var(--exposure-deep)' }}>Au moins un objectif doit avoir un poids.</div>}
+            {wSum <= 0 && <div className="err" style={{ color: 'var(--exposure-deep)' }}>{tr("Au moins un objectif doit avoir un poids.")}</div>}
           </div>}
           <div style={{ marginTop: 20 }}>
-            <button className="btn" style={{ width: '100%' }} disabled={busy || invalid} onClick={run}>{busy ? <Busy /> : <IconPlay />}{busy ? 'Optimisation en cours…' : 'Lancer l’optimisation'}</button>
-            {invalid && !busy && <p style={{ color: 'var(--muted)', fontSize: 12.5, marginTop: 8 }}>Corrigez les champs signalés (onglets Scénario, Recherche, Contraintes, Objectifs).</p>}
+            <button className="btn" style={{ width: '100%' }} disabled={busy || invalid} onClick={run}>{busy ? <Busy /> : <IconPlay />}{busy ? tr('Optimisation en cours…') : tr('Lancer l’optimisation')}</button>
+            {invalid && !busy && <p style={{ color: 'var(--muted)', fontSize: 12.5, marginTop: 8 }}>{tr('Corrigez les champs signalés (onglets Scénario, PSO, Limites, Objectifs).')}</p>}
           </div>
         </Panel>
       </aside>
       <div className="stack">
-        {error && <Notice kind="error"><b>Optimisation impossible.</b> {error}</Notice>}
-        {busy && !o && <div className="skeleton" style={{ height: 220 }} aria-label="Calcul en cours" />}
+        {error && <Notice kind="error"><b>{tr("Optimisation impossible.")}</b> {error}</Notice>}
+        {busy && !o && <div className="skeleton" style={{ height: 220 }} aria-label={tr("Calcul en cours")} />}
         {!o && !busy && !error && <>
-          <Empty art="pso" title="Aucune optimisation lancée">Réglez les paramètres à gauche, puis lancez le PSO. Le résultat apparaît ici avec la comparaison avant / après.</Empty>
-          <Panel title="En attendant : comment ça cherche ?" sub="Illustration animée du principe de l’essaim de particules."><PsoPlayground compact /></Panel>
+          <Empty art="pso" title={tr("Aucune optimisation lancée")}>{tr("Réglez les paramètres à gauche, puis lancez le PSO. Le résultat apparaît ici avec la comparaison avant / après.")}</Empty>
+          <Panel title={tr("En attendant : comment ça cherche ?")} sub={tr("Illustration animée du principe de l’essaim de particules.")}><PsoPlayground compact /></Panel>
         </>}
         {o && <>
           <section className="verdict">
             <div>
-              <h2>Configuration retenue par le PSO<Info term="pso" below /></h2>
+              <h2>{tr("Configuration retenue par le PSO")}<Info term="pso" below /></h2>
               <div className="big">
-                <div><span>Puissance</span><b><AnimatedNumber value={o.best_design.tx_power_w} digits={2} /><small>W</small></b></div>
-                <div><span>Antennes</span><b><AnimatedNumber value={o.best_design.n_antennas} digits={0} /></b></div>
+                <div><span>{tr("Puissance")}</span><b><AnimatedNumber value={o.best_design.tx_power_w} digits={2} /><small>W</small></b></div>
+                <div><span>{tr("Antennes")}</span><b><AnimatedNumber value={o.best_design.n_antennas} digits={0} /></b></div>
               </div>
-              <div style={{ marginTop: 20 }}><span className={`pill ${o.feasible ? 'ok' : 'warn'}`}>{o.feasible ? 'Toutes les contraintes respectées' : 'Contraintes non respectées'}</span></div>
+              <div style={{ marginTop: 20 }}><span className={`pill ${o.feasible ? 'ok' : 'warn'}`}>{o.feasible ? tr('Toutes les contraintes respectées') : tr('Contraintes non respectées')}</span></div>
             </div>
             <div className="side">
-              <div className="row"><span>Fitness totale<Info term="fitness" below /></span><b>{fmt(o.total_fitness, 5)}</b></div>
-              <div className="row"><span>Valeur de l’objectif</span><b>{fmt(o.objective_value, 5)}</b></div>
-              <div className="row"><span>Pénalité de contraintes</span><b>{fmt(o.constraint_penalty, 5)}</b></div>
-              <div className="row"><span>Itérations</span><b>{o.pso.iterations}</b></div>
+              <div className="row"><span>{tr("Fitness totale")}<Info term="fitness" below /></span><b>{fmt(o.total_fitness, 5)}</b></div>
+              <div className="row"><span>{tr("Valeur de l’objectif")}</span><b>{fmt(o.objective_value, 5)}</b></div>
+              <div className="row"><span>{tr("Pénalité de contraintes")}</span><b>{fmt(o.constraint_penalty, 5)}</b></div>
+              <div className="row"><span>{tr("Itérations")}</span><b>{o.pso.iterations}</b></div>
             </div>
           </section>
-          {bigMargin && <Notice kind="info"><b>L’exposition ne contraint pas cette optimisation.</b> Le SAR et l’élévation de température sont plus de 1 000 fois sous leurs limites : l’optimum est dicté par l’énergie et le coût, donc par les bornes minimales. Réduisez la distance ou augmentez les bornes de puissance pour étudier un vrai compromis.</Notice>}
-          <Panel title="Convergence" sub="Meilleure fitness trouvée à chaque itération (plus bas = meilleur)">
+          {bigMargin && <Notice kind="info"><b>{tr("L’exposition ne contraint pas cette optimisation.")}</b> {tr("Le SAR et l’élévation de température sont plus de 1 000 fois sous leurs limites : l’optimum est dicté par l’énergie et le coût, donc par les bornes minimales. Réduisez la distance ou augmentez les bornes de puissance pour étudier un vrai compromis.")}</Notice>}
+          <Panel title={tr("Convergence")} sub={tr("Meilleure fitness trouvée à chaque itération (plus bas = meilleur)")}>
             <ConvergenceChart history={o.pso.history} />
           </Panel>
-          <Panel title="Avant / après optimisation" sub="Variation relative entre la configuration initiale et la configuration retenue.">
+          <Panel title={tr("Avant / après optimisation")} sub={tr("Variation relative entre la configuration initiale et la configuration retenue.")}>
             <div className="table-wrap"><table>
-              <thead><tr><th>Indicateur</th><th className="r">Initial</th><th className="r">Optimisé</th><th className="r">Variation</th></tr></thead>
+              <thead><tr><th>{tr("Indicateur")}</th><th className="r">{tr("Initial")}</th><th className="r">{tr("Optimisé")}</th><th className="r">{tr("Variation")}</th></tr></thead>
               <tbody>{COMPARE_KEYS.map(k => {
                 const c = data.comparison[k]; const better = isImproved(k, c.baseline, c.optimized)
                 return <tr key={k}>
-                  <td>{METRICS[k].label}<span className="u">{METRICS[k].unit}</span></td>
+                  <td>{tr(METRICS[k].label)}<span className="u">{tr(METRICS[k].unit)}</span></td>
                   <td className="r">{fmt(c.baseline)}</td><td className="r">{fmt(c.optimized)}</td>
                   <td className="r"><span className={`delta ${better === null ? '' : better ? 'good' : 'bad'}`}>{pct(c.relative_change_percent)}</span></td>
                 </tr>
@@ -156,17 +157,17 @@ export default function Optimization({ runs }) {
             </table></div>
           </Panel>
           <div className="cols-2">
-            <Panel title="Contribution à l’objectif" sub="Termes pondérés de la fonction à minimiser">
+            <Panel title={tr("Contribution à l’objectif")} sub={tr("Termes pondérés de la fonction à minimiser")}>
               <div className="bars">{(() => { const e = Object.entries(o.objective_components), mx = Math.max(...e.map(x => x[1]), 1e-12)
-                return e.map(([k, v]) => <div className="bar-row" key={k}><span>{COMPONENT_LABELS[k] || k}</span><div className="t"><i style={{ width: `${(v / mx) * 100}%` }} /></div><span className="n">{fmt(v, 3)}</span></div>) })()}</div>
+                return e.map(([k, v]) => <div className="bar-row" key={k}><span>{tr(COMPONENT_LABELS[k] || k)}</span><div className="t"><i style={{ width: `${(v / mx) * 100}%` }} /></div><span className="n">{fmt(v, 3)}</span></div>) })()}</div>
             </Panel>
-            <Panel title="Violations de contraintes" sub="0 = contrainte respectée">
-              <div className="bars">{Object.entries(o.constraint_violations).map(([k, v]) => <div className="bar-row" key={k}><span>{VIOLATION_LABELS[k] || k}</span>
+            <Panel title={tr("Violations de contraintes")} sub={tr("0 = contrainte respectée")}>
+              <div className="bars">{Object.entries(o.constraint_violations).map(([k, v]) => <div className="bar-row" key={k}><span>{tr(VIOLATION_LABELS[k] || k)}</span>
                 <div className="t"><i style={{ width: v > 0 ? '100%' : '0%', background: 'var(--exposure)' }} /></div>
                 <span className="n">{v === 0 ? <span className="pill ok" style={{ padding: '1px 8px' }}>OK</span> : fmt(v)}</span></div>)}</div>
             </Panel>
           </div>
-          <Panel title="Indicateurs de la configuration retenue"><Tiles metrics={o.metrics} /></Panel>
+          <Panel title={tr("Indicateurs de la configuration retenue")}><Tiles metrics={o.metrics} /></Panel>
           <p style={{ color: 'var(--muted)', fontSize: 13 }}>{data.model_scope.note} {data.model_scope.sar} {data.model_scope.membrane}</p>
         </>}
       </div>

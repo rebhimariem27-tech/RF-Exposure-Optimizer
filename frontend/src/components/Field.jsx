@@ -1,10 +1,11 @@
 import { useId } from 'react'
+import { tr } from '../lib/i18n'
 
 // Champ numérique avec unité, curseur optionnel et validation.
 export function NumberField({ label, hint, unit, value, onChange, min, max, step = 'any', slider = false, sliderMax }) {
   const id = useId()
   const n = Number(value)
-  const bad = (value === '' || Number.isNaN(n)) ? 'Valeur requise' : (min !== undefined && n < min) ? `Minimum ${min}` : (max !== undefined && n > max) ? `Maximum ${max}` : null
+  const bad = (value === '' || Number.isNaN(n)) ? tr('Valeur requise') : (min !== undefined && n < min) ? tr('Minimum {v}', { v: min }) : (max !== undefined && n > max) ? tr('Maximum {v}', { v: max }) : null
   const top = sliderMax ?? max
   const pct = min !== undefined && top !== undefined && !Number.isNaN(n) ? Math.min(100, Math.max(0, ((n - min) / (top - min)) * 100)) : 0
   return (
@@ -16,7 +17,7 @@ export function NumberField({ label, hint, unit, value, onChange, min, max, step
         {unit && <span className="unit">{unit}</span>}
       </div>
       {slider && min !== undefined && top !== undefined && (
-        <input type="range" aria-label={`${label} (curseur)`} min={min} max={top} step={step === 'any' ? (top - min) / 200 : step}
+        <input type="range" aria-label={tr('{label} (curseur)', { label })} min={min} max={top} step={step === 'any' ? (top - min) / 200 : step}
           value={Number.isNaN(n) ? min : n} style={{ '--p': `${pct}%` }} onChange={e => onChange(e.target.value)} />
       )}
       {bad && <div className="err" role="alert">{bad}</div>}

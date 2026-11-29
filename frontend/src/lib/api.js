@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 const BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
 export class ApiError extends Error {
@@ -8,7 +9,7 @@ function explain(detail) {
   if (!detail) return null
   if (typeof detail === 'string') return detail
   if (Array.isArray(detail)) {
-    return detail.map(d => `${(d.loc || []).slice(1).join(' › ') || 'requête'} : ${d.msg}`).join(' — ')
+    return detail.map(d => `${(d.loc || []).slice(1).join(' › ') || tr('requête')} : ${d.msg}`).join(' — ')
   }
   return JSON.stringify(detail)
 }
@@ -18,10 +19,10 @@ async function request(path, options) {
   try {
     response = await fetch(`${BASE}${path}`, options)
   } catch {
-    throw new ApiError(`Le serveur ne répond pas (${BASE}). Vérifiez que l’API est lancée : uvicorn app.main:app --reload`, 0)
+    throw new ApiError(tr('Le serveur ne répond pas ({base}). Vérifiez que l’API est lancée : uvicorn app.main:app --reload', { base: BASE }), 0)
   }
   const data = await response.json().catch(() => ({}))
-  if (!response.ok) throw new ApiError(explain(data.detail) || `Erreur HTTP ${response.status}`, response.status)
+  if (!response.ok) throw new ApiError(explain(data.detail) || tr('Erreur HTTP {s}', { s: response.status }), response.status)
   return data
 }
 

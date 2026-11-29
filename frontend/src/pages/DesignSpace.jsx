@@ -8,6 +8,7 @@ import Heatmap, { rampCss } from '../components/Heatmap'
 import { Busy, Empty, Notice, PageHead, Panel, Tiles } from '../components/Parts'
 import { IconGrid } from '../components/Icons'
 import { useToast } from '../components/Toast'
+import { tr } from '../lib/i18n'
 
 const ANTENNAS = [2, 4, 8, 16]
 const VIEWS = {
@@ -58,11 +59,11 @@ export default function DesignSpace({ go }) {
         }))
       }
       setGrid({ powers, scenario, cells: out, stamp: Date.now() })
-      toast('Carte calculée', { detail: `${jobs.length} simulations en quelques secondes` })
+      toast(tr('Carte calculée'), { detail: tr('{n} simulations en quelques secondes', { n: jobs.length }) })
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
 
-  const cells = useMemo(() => grid && grid.cells.map(row => row.map(c => c && c.metrics ? { ...c, ...checkFeasible(c.metrics, L) } : (c || { error: 'Non calculé' }))), [grid, limits]) // eslint-disable-line
+  const cells = useMemo(() => grid && grid.cells.map(row => row.map(c => c && c.metrics ? { ...c, ...checkFeasible(c.metrics, L) } : (c || { error: tr('Non calculé') }))), [grid, limits]) // eslint-disable-line
   const optimum = useMemo(() => {
     if (!grid || !lastOpt) return null
     const { tx_power_w, n_antennas } = lastOpt.optimization.best_design
@@ -79,47 +80,45 @@ export default function DesignSpace({ go }) {
   const picked = sel && cells ? cells[sel[0]][sel[1]] : null
 
   return <>
-    <PageHead title="Espace de conception"
-      actions={<button className="btn" onClick={sweep} disabled={busy || !valid}>{busy ? <Busy /> : <IconGrid />}{busy ? `Calcul ${done}/${ANTENNAS.length * steps}` : grid ? 'Recalculer la carte' : 'Calculer la carte'}</button>}>
-      Cartographiez toutes les combinaisons puissance × nombre d’antennes pour voir où se situent les compromis, sans passer par l’optimiseur.
-    </PageHead>
+    <PageHead title={tr("Espace de conception")}
+      actions={<button className="btn" onClick={sweep} disabled={busy || !valid}>{busy ? <Busy /> : <IconGrid />}{busy ? tr('Calcul {a}/{b}', { a: done, b: ANTENNAS.length * steps }) : grid ? tr('Recalculer la carte') : tr('Calculer la carte')}</button>}>{tr("Cartographiez toutes les combinaisons puissance × nombre d’antennes pour voir où se situent les compromis, sans passer par l’optimiseur.")} </PageHead>
     {busy && <div className="progress" style={{ marginBottom: 16 }}><i style={{ width: `${(done / (ANTENNAS.length * steps)) * 100}%` }} /></div>}
-    {error && <div style={{ marginBottom: 16 }}><Notice kind="error"><b>Calcul interrompu.</b> {error}</Notice></div>}
+    {error && <div style={{ marginBottom: 16 }}><Notice kind="error"><b>{tr("Calcul interrompu.")}</b> {error}</Notice></div>}
     <div className="workbench">
       <aside className="stack">
-        <Panel title="Balayage" sub={`Scénario : ${scenario.frequency} GHz · ${scenario.distance} m (modifiable dans Simulation).`}>
+        <Panel title={tr("Balayage")} sub={tr('Scénario : {f} GHz · {d} m (modifiable dans Simulation).', { f: scenario.frequency, d: scenario.distance })}>
           <div className="fields">
-            <NumberField label="Puissance minimale" unit="W" value={range.min} min={0.01} step="0.5" onChange={v => setRange({ ...range, min: v })} />
-            <NumberField label="Puissance maximale" unit="W" value={range.max} min={0.02} step="0.5" onChange={v => setRange({ ...range, max: v })} />
-            <NumberField label="Nombre de pas" hint="3 à 14" value={range.steps} min={3} max={14} step="1" slider onChange={v => setRange({ ...range, steps: v })} />
+            <NumberField label={tr("Puissance minimale")} unit="W" value={range.min} min={0.01} step="0.5" onChange={v => setRange({ ...range, min: v })} />
+            <NumberField label={tr("Puissance maximale")} unit="W" value={range.max} min={0.02} step="0.5" onChange={v => setRange({ ...range, max: v })} />
+            <NumberField label={tr("Nombre de pas")} hint={tr("3 à 14")} value={range.steps} min={3} max={14} step="1" slider onChange={v => setRange({ ...range, steps: v })} />
           </div>
         </Panel>
-        {grid && <Panel title="Indicateur affiché">
+        {grid && <Panel title={tr("Indicateur affiché")}>
           <div className="chips" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-            {Object.keys(VIEWS).map(k => <button key={k} className="chip" style={{ textAlign: 'left', borderRadius: 10 }} aria-pressed={metric === k} onClick={() => setMetric(k)}>{METRICS[k].label}</button>)}
+            {Object.keys(VIEWS).map(k => <button key={k} className="chip" style={{ textAlign: 'left', borderRadius: 10 }} aria-pressed={metric === k} onClick={() => setMetric(k)}>{tr(METRICS[k].label)}</button>)}
           </div>
         </Panel>}
       </aside>
       <div className="stack">
-        {!grid && !busy && <Empty art="grid" title="Aucune carte calculée" action={<button className="btn" onClick={sweep} disabled={!valid}>Calculer la carte</button>}>
-          {ANTENNAS.length * steps} simulations seront lancées (environ une seconde).</Empty>}
+        {!grid && !busy && <Empty art="grid" title={tr("Aucune carte calculée")} action={<button className="btn" onClick={sweep} disabled={!valid}>Calculer la carte</button>}>
+          {tr('{n} simulations seront lancées (environ une seconde).', { n: ANTENNAS.length * steps })}</Empty>}
         {grid && cells && <>
-          {stale && <Notice kind="info">Le scénario a changé depuis le dernier calcul. Recalculez la carte pour la mettre à jour.</Notice>}
-          <Panel title={METRICS[metric].label} sub={`${feasibleCount} configurations sur ${total} respectent toutes les contraintes.`}
-            actions={<span className="hm-legend"><span>{view.hint}</span><span className="hm-ramp" style={{ background: rampCss(view.ramp) }} /></span>}>
+          {stale && <Notice kind="info">{tr("Le scénario a changé depuis le dernier calcul. Recalculez la carte pour la mettre à jour.")}</Notice>}
+          <Panel title={tr(METRICS[metric].label)} sub={tr('{a} configurations sur {b} respectent toutes les contraintes.', { a: feasibleCount, b: total })}
+            actions={<span className="hm-legend"><span>{tr(view.hint)}</span><span className="hm-ramp" style={{ background: rampCss(view.ramp) }} /></span>}>
             <Heatmap key={grid.stamp} reveal powers={grid.powers} antennas={ANTENNAS} cells={cells} metricKey={metric} scale={view.scale} rampName={view.ramp}
               selected={sel} onSelect={setSel} optimum={optimum} digits={view.digits} />
             <div className="hm-legend" style={{ marginTop: 16, gap: 20 }}>
-              <span className="legend-i"><i className="hatch" />Contrainte violée</span>
-              {optimum && <span className="legend-i"><i className="opt" />Optimum du dernier PSO</span>}
-              <span>Cliquez sur une case pour le détail.</span>
+              <span className="legend-i"><i className="hatch" />{tr("Contrainte violée")}</span>
+              {optimum && <span className="legend-i"><i className="opt" />{tr("Optimum du dernier PSO")}</span>}
+              <span>{tr("Cliquez sur une case pour le détail.")}</span>
             </div>
           </Panel>
-          {picked && picked.metrics && <Panel title={`${ANTENNAS[sel[0]]} antennes · ${fmt(grid.powers[sel[1]], 2)} W`}
-            actions={<span className={`pill ${picked.feasible ? 'ok' : 'bad'}`}>{picked.feasible ? 'Contraintes respectées' : `Violé : ${Object.entries(picked.violations).filter(([, v]) => v > 0).map(([k]) => VIOLATION_LABELS[k]).join(', ')}`}</span>}>
+          {picked && picked.metrics && <Panel title={tr('{n} antennes · {p} W', { n: ANTENNAS[sel[0]], p: fmt(grid.powers[sel[1]], 2) })}
+            actions={<span className={`pill ${picked.feasible ? 'ok' : 'bad'}`}>{picked.feasible ? tr('Contraintes respectées') : tr('Violé : {l}', { l: Object.entries(picked.violations).filter(([, v]) => v > 0).map(([k]) => tr(VIOLATION_LABELS[k])).join(', ') })}</span>}>
             <Tiles metrics={picked.metrics} />
           </Panel>}
-          {picked && !picked.metrics && <Notice kind="error"><b>Cette configuration ne peut pas être simulée.</b> {picked.error}</Notice>}
+          {picked && !picked.metrics && <Notice kind="error"><b>{tr("Cette configuration ne peut pas être simulée.")}</b> {picked.error}</Notice>}
         </>}
       </div>
     </div>

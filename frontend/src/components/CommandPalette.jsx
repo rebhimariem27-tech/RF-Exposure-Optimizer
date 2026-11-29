@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { IconSearch } from './Icons'
+import { tr } from '../lib/i18n'
 
 export default function CommandPalette({ open, onClose, items }) {
   const [q, setQ] = useState(''), [i, setI] = useState(0)
@@ -17,14 +18,14 @@ export default function CommandPalette({ open, onClose, items }) {
   }
   return (
     <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="palette" role="dialog" aria-modal="true" aria-label="Aller à" onKeyDown={onKey}>
-        <input ref={input} value={q} onChange={e => setQ(e.target.value)} placeholder="Aller à une page, changer le thème…" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-activedescendant={shown[i] ? `pal-${shown[i].id}` : undefined} />
+      <div className="palette" role="dialog" aria-modal="true" aria-label={tr("Aller à")} onKeyDown={onKey}>
+        <input ref={input} value={q} onChange={e => setQ(e.target.value)} placeholder={tr("Aller à une page, changer le thème…")} role="combobox" aria-expanded="true" aria-controls="palette-list" aria-activedescendant={shown[i] ? `pal-${shown[i].id}` : undefined} />
         <ul id="palette-list" role="listbox">
           {shown.map((it, idx) => <li key={it.id} role="presentation"><button id={`pal-${it.id}`} role="option" aria-selected={idx === i} onMouseMove={() => setI(idx)} onClick={() => run(it)}>
             {it.icon && <it.icon />}{it.label}{it.hint && <span className="hint">{it.hint}</span>}</button></li>)}
         </ul>
-        {shown.length === 0 && <div className="none"><IconSearch style={{ display: 'block', margin: '0 auto 8px' }} />Aucun résultat pour « {q} »</div>}
-        <div className="palette-foot"><span>↑ ↓ pour naviguer</span><span>↵ pour ouvrir</span><span>Échap pour fermer</span></div>
+        {shown.length === 0 && <div className="none"><IconSearch style={{ display: 'block', margin: '0 auto 8px' }} />{tr("Aucun résultat pour «")} {q} »</div>}
+        <div className="palette-foot"><span>{tr("↑ ↓ pour naviguer")}</span><span>{tr("↵ pour ouvrir")}</span><span>{tr("Échap pour fermer")}</span></div>
       </div>
     </div>
   )

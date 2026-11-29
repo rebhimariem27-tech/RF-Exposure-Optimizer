@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { GLOSSARY } from '../lib/glossary'
+import { tr } from '../lib/i18n'
 
 // Pastille « i » : l'explication s'ouvre au survol, au focus clavier ou au toucher.
 export default function Info({ term, below = false }) {
@@ -15,9 +16,9 @@ export default function Info({ term, below = false }) {
   if (!g) return null
   return (
     <span className="info" ref={ref} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-      <button type="button" aria-label={`Définition : ${g.title}`} aria-expanded={open} aria-describedby={open ? id : undefined}
+      <button type="button" aria-label={tr('Définition : {t}', { t: tr(g.title) })} aria-expanded={open} aria-describedby={open ? id : undefined}
         onClick={() => setOpen(o => !o)} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}>i</button>
-      {open && <span role="tooltip" id={id} className={`tip-pop${below ? ' below' : ''}`}><b>{g.title}</b>{g.text}</span>}
+      {open && <span role="tooltip" id={id} className={`tip-pop${below ? ' below' : ''}`}><b>{tr(g.title)}</b>{tr(g.text)}</span>}
     </span>
   )
 }

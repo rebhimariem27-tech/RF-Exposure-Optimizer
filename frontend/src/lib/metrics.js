@@ -1,3 +1,4 @@
+import { getLang, locale } from './i18n'
 // Définition centrale des indicateurs : libellé, unité, sens d'amélioration.
 export const METRICS = {
   sar10g_w_kg:          { label: 'SAR 10 g (proxy)',          short: 'SAR',       unit: 'W/kg', better: 'lower',  limit: 'sar_limit_w_kg' },
@@ -17,7 +18,7 @@ export const VIOLATION_LABELS = {
   sar: 'SAR', temperature: 'Température', bitrate: 'Débit', sinr: 'SINR',
 }
 
-const nf = (digits) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: digits })
+const nf = (digits) => new Intl.NumberFormat(locale(), { maximumFractionDigits: digits })
 
 // Formatage lisible pour des valeurs allant de 1e-8 à 1e5.
 export function fmt(value, digits = 3) {
@@ -28,14 +29,14 @@ export function fmt(value, digits = 3) {
   if (abs < 1e-3) {
     const [m, e] = v.toExponential(2).split('e')
     const sup = String(Number(e)).replace('-', '−').split('').map(c => ({ '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','−':'⁻' }[c] || c)).join('')
-    return `${m.replace('.', ',')} × 10${sup}`
+    return `${getLang() === 'fr' ? m.replace('.', ',') : m} × 10${sup}`
   }
   if (abs >= 1000) return nf(0).format(v)
   if (abs >= 100) return nf(1).format(v)
   return nf(digits).format(v)
 }
 
-export const pct = (v) => (v === null || v === undefined ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(Math.abs(v))} %`)
+export const pct = (v) => (v === null || v === undefined ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(Math.abs(v))} %`)
 
 export function isImproved(key, before, after) {
   const m = METRICS[key]

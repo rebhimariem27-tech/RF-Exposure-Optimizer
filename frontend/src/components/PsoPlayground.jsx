@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePrefersReducedMotion } from '../lib/motion'
 import { IconPlay } from './Icons'
 import Info from './Info'
+import { tr } from '../lib/i18n'
 
 const N = 14, STEPS = 46, STEP_MS = 240, CW = 960, CH = 600
 
@@ -68,7 +69,7 @@ export default function PsoPlayground({ compact = false }) {
     ctx.strokeStyle = col.exp; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(gx, gy, 12 + pulse, 0, 7); ctx.stroke()
     ctx.fillStyle = col.exp; ctx.beginPath(); ctx.arc(gx, gy, 5, 0, 7); ctx.fill()
     ctx.fillStyle = col.muted; ctx.font = '600 22px Geist Variable, system-ui, sans-serif'
-    ctx.fillText('2 antennes', 28, CH - 28); ctx.fillText('16 antennes', 28, 46)
+    ctx.fillText(tr('2 antennes'), 28, CH - 28); ctx.fillText(tr('16 antennes'), 28, 46)
     ctx.textAlign = 'right'; ctx.fillText('21 W', CW - 28, CH - 28); ctx.textAlign = 'left'
   }, [reduced])
 
@@ -102,22 +103,22 @@ export default function PsoPlayground({ compact = false }) {
   return (
     <div className="pso" style={compact ? { gridTemplateColumns: '1fr' } : undefined}>
       <div>
-        <canvas ref={canvas} width={CW} height={CH} role="img" aria-label="Animation : 14 particules explorent un paysage de solutions et convergent vers le meilleur bassin" />
-        <div className="pso-axes"><span>Axe horizontal : puissance d’émission</span><span>Axe vertical : nombre d’antennes</span></div>
+        <canvas ref={canvas} width={CW} height={CH} role="img" aria-label={tr("Animation : 14 particules explorent un paysage de solutions et convergent vers le meilleur bassin")} />
+        <div className="pso-axes"><span>{tr("Axe horizontal : puissance d’émission")}</span><span>{tr("Axe vertical : nombre d’antennes")}</span></div>
       </div>
       <div className="pso-side">
-        <div className="pso-stat"><span>Itération</span><b>{info.iter} / {STEPS}</b></div>
-        <div className="pso-stat"><span>Meilleure fitness<Info term="fitness" /></span><b>{info.best.toFixed(3).replace('.', ',')}</b></div>
+        <div className="pso-stat"><span>{tr("Itération")}</span><b>{info.iter} / {STEPS}</b></div>
+        <div className="pso-stat"><span>{tr("Meilleure fitness")}<Info term="fitness" /></span><b>{info.best.toFixed(3).replace('.', ',')}</b></div>
         <div className="pso-keys">
-          <span><i style={{ background: 'var(--ink)' }} />Une particule = une configuration testée</span>
-          <span><i style={{ background: 'var(--exposure)' }} />Meilleure position de l’essaim</span>
-          <span><i style={{ background: 'var(--flow)', opacity: .6 }} />Plus foncé = meilleure fitness</span>
+          <span><i style={{ background: 'var(--ink)' }} />{tr("Une particule = une configuration testée")}</span>
+          <span><i style={{ background: 'var(--exposure)' }} />{tr("Meilleure position de l’essaim")}</span>
+          <span><i style={{ background: 'var(--flow)', opacity: .6 }} />{tr("Plus foncé = meilleure fitness")}</span>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          {!reduced && <button className="btn ghost small" onClick={() => setPlaying(p => !p)} disabled={done}>{playing ? 'Pause' : <><IconPlay />Reprendre</>}</button>}
-          <button className="btn small" onClick={() => { setPlaying(true); setRun(r => r + 1) }}>Rejouer</button>
+          {!reduced && <button className="btn ghost small" onClick={() => setPlaying(p => !p)} disabled={done}>{playing ? tr('Pause') : <><IconPlay />{tr("Reprendre")}</>}</button>}
+          <button className="btn small" onClick={() => { setPlaying(true); setRun(r => r + 1) }}>{tr("Rejouer")}</button>
         </div>
-        <p className="caption">{done ? <><b>Convergé.</b> Les particules se sont regroupées sur un bassin. Selon le départ, l’essaim peut aussi se laisser piéger par le minimum local (en bas à gauche) : c’est pourquoi on fixe une graine pour reproduire un résultat.</> : <>Chaque particule garde en mémoire sa meilleure position et suit aussi la meilleure de l’essaim. <b>Illustration</b> : le paysage est fictif, celui du vrai PSO est calculé par le simulateur.</>}</p>
+        <p className="caption">{done ? <><b>{tr("Convergé.")}</b> {tr("Les particules se sont regroupées sur un bassin. Selon le départ, l’essaim peut aussi se laisser piéger par le minimum local (en bas à gauche) : c’est pourquoi on fixe une graine pour reproduire un résultat.")}</> : <>{tr("Chaque particule garde en mémoire sa meilleure position et suit aussi la meilleure de l’essaim.")} <b>{tr("Illustration")}</b> {tr(": le paysage est fictif, celui du vrai PSO est calculé par le simulateur.")}</>}</p>
       </div>
     </div>
   )

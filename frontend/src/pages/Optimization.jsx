@@ -8,6 +8,10 @@ import LimitsFields from '../components/LimitsFields'
 import { ConvergenceChart } from '../components/Charts'
 import { Busy, Empty, Notice, PageHead, Panel, Tiles } from '../components/Parts'
 import { IconDownload, IconPlay } from '../components/Icons'
+import { useToast } from '../components/Toast'
+import { AnimatedNumber } from '../components/Motion'
+import PsoPlayground from '../components/PsoPlayground'
+import Info from '../components/Info'
 
 const WEIGHT_KEYS = ['sar', 'temperature', 'membrane', 'energy', 'qos', 'cost']
 const WEIGHT_PRESETS = {
@@ -29,6 +33,7 @@ export default function Optimization({ runs }) {
   const [tab, setTab] = useState('search')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const toast = useToast()
   const set = (k) => (v) => setForm(f => ({ ...f, [k]: v }))
   const wSum = WEIGHT_KEYS.reduce((a, k) => a + Number(weights[k]), 0)
   const invalid = hasErrors(scenario, SCENARIO_RULES) || hasErrors(limits, LIMIT_RULES) || wSum <= 0 || form.antennas.length === 0
@@ -56,8 +61,9 @@ export default function Optimization({ runs }) {
       const result = await runOptimization(payload)
       setData({ ...result, _limits: limitsPayload(limits) })
       const o = result.optimization
+      toast('Optimisation terminée', { detail: `${fmt(o.best_design.tx_power_w, 2)} W · ${o.best_design.n_antennas} antennes` })
       runs.add({ kind: 'optimization', title: `PSO → ${fmt(o.best_design.tx_power_w, 2)} W · ${o.best_design.n_antennas} antennes`, metrics: o.metrics, result })
-    } catch (e) { setError(e.message) } finally { setBusy(false) }
+    } catch (e) { setError(e.message); toast('Optimisation impossible', { kind: 'bad' }) } finally { setBusy(false) }
   }
 
   const o = data?.optimization
@@ -66,7 +72,7 @@ export default function Optimization({ runs }) {
 
   return <>
     <PageHead title="Optimisation PSO"
-      actions={data && <button className="btn ghost small" onClick={() => downloadFile('optimisation.json', JSON.stringify(data, null, 2))}><IconDownload />Exporter</button>}>
+      actions={data && <button className="btn ghost small" onClick={() => { downloadFile('optimisation.json', JSON.stringify(data, null, 2)); toast('Export téléchargé', { detail: 'optimisation.json' }) }}><IconDownload />Exporter</button>}>
       Un essaim de particules explore les couples puissance / nombre d’antennes et évalue chacun avec le simulateur physique.
     </PageHead>
     <div className="workbench">
@@ -111,19 +117,22 @@ export default function Optimization({ runs }) {
       <div className="stack">
         {error && <Notice kind="error"><b>Optimisation impossible.</b> {error}</Notice>}
         {busy && !o && <div className="skeleton" style={{ height: 220 }} aria-label="Calcul en cours" />}
-        {!o && !busy && !error && <Empty title="Aucune optimisation lancée">Réglez les paramètres à gauche, puis lancez le PSO. Le résultat apparaît ici avec la comparaison avant / après.</Empty>}
+        {!o && !busy && !error && <>
+          <Empty art="pso" title="Aucune optimisation lancée">Réglez les paramètres à gauche, puis lancez le PSO. Le résultat apparaît ici avec la comparaison avant / après.</Empty>
+          <Panel title="En attendant : comment ça cherche ?" sub="Illustration animée du principe de l’essaim de particules."><PsoPlayground compact /></Panel>
+        </>}
         {o && <>
           <section className="verdict">
             <div>
-              <h2>Configuration retenue</h2>
+              <h2>Configuration retenue par le PSO<Info term="pso" below /></h2>
               <div className="big">
-                <div><span>Puissance</span><b>{fmt(o.best_design.tx_power_w, 2)}<small>W</small></b></div>
-                <div><span>Antennes</span><b>{o.best_design.n_antennas}</b></div>
+                <div><span>Puissance</span><b><AnimatedNumber value={o.best_design.tx_power_w} digits={2} /><small>W</small></b></div>
+                <div><span>Antennes</span><b><AnimatedNumber value={o.best_design.n_antennas} digits={0} /></b></div>
               </div>
               <div style={{ marginTop: 20 }}><span className={`pill ${o.feasible ? 'ok' : 'warn'}`}>{o.feasible ? 'Toutes les contraintes respectées' : 'Contraintes non respectées'}</span></div>
             </div>
             <div className="side">
-              <div className="row"><span>Fitness totale</span><b>{fmt(o.total_fitness, 5)}</b></div>
+              <div className="row"><span>Fitness totale<Info term="fitness" below /></span><b>{fmt(o.total_fitness, 5)}</b></div>
               <div className="row"><span>Valeur de l’objectif</span><b>{fmt(o.objective_value, 5)}</b></div>
               <div className="row"><span>Pénalité de contraintes</span><b>{fmt(o.constraint_penalty, 5)}</b></div>
               <div className="row"><span>Itérations</span><b>{o.pso.iterations}</b></div>

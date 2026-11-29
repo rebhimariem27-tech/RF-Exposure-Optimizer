@@ -7,6 +7,7 @@ import { NumberField } from '../components/Field'
 import Heatmap, { rampCss } from '../components/Heatmap'
 import { Busy, Empty, Notice, PageHead, Panel, Tiles } from '../components/Parts'
 import { IconGrid } from '../components/Icons'
+import { useToast } from '../components/Toast'
 
 const ANTENNAS = [2, 4, 8, 16]
 const VIEWS = {
@@ -30,6 +31,7 @@ export default function DesignSpace({ go }) {
   const [error, setError] = useState('')
   const [lastOpt] = usePersistentState('last:optimization', null)
   const cancel = useRef(false)
+  const toast = useToast()
 
   const steps = Math.round(Number(range.steps))
   const valid = Number(range.min) > 0 && Number(range.max) > Number(range.min) && steps >= 3 && steps <= 14
@@ -55,7 +57,8 @@ export default function DesignSpace({ go }) {
           setDone(++count)
         }))
       }
-      setGrid({ powers, scenario, cells: out })
+      setGrid({ powers, scenario, cells: out, stamp: Date.now() })
+      toast('Carte calculée', { detail: `${jobs.length} simulations en quelques secondes` })
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
 
@@ -98,13 +101,13 @@ export default function DesignSpace({ go }) {
         </Panel>}
       </aside>
       <div className="stack">
-        {!grid && !busy && <Empty title="Aucune carte calculée" action={<button className="btn" onClick={sweep} disabled={!valid}>Calculer la carte</button>}>
+        {!grid && !busy && <Empty art="grid" title="Aucune carte calculée" action={<button className="btn" onClick={sweep} disabled={!valid}>Calculer la carte</button>}>
           {ANTENNAS.length * steps} simulations seront lancées (environ une seconde).</Empty>}
         {grid && cells && <>
           {stale && <Notice kind="info">Le scénario a changé depuis le dernier calcul. Recalculez la carte pour la mettre à jour.</Notice>}
           <Panel title={METRICS[metric].label} sub={`${feasibleCount} configurations sur ${total} respectent toutes les contraintes.`}
             actions={<span className="hm-legend"><span>{view.hint}</span><span className="hm-ramp" style={{ background: rampCss(view.ramp) }} /></span>}>
-            <Heatmap powers={grid.powers} antennas={ANTENNAS} cells={cells} metricKey={metric} scale={view.scale} rampName={view.ramp}
+            <Heatmap key={grid.stamp} reveal powers={grid.powers} antennas={ANTENNAS} cells={cells} metricKey={metric} scale={view.scale} rampName={view.ramp}
               selected={sel} onSelect={setSel} optimum={optimum} digits={view.digits} />
             <div className="hm-legend" style={{ marginTop: 16, gap: 20 }}>
               <span className="legend-i"><i className="hatch" />Contrainte violée</span>

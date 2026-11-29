@@ -14,7 +14,7 @@ export default function Runs({ runs: { runs, clear } }) {
       Les 30 dernières simulations et optimisations, conservées dans ce navigateur.
     </PageHead>
     {runs.length === 0
-      ? <Empty title="Aucune exécution pour l’instant">Les simulations et optimisations que vous lancez sont listées ici.</Empty>
+      ? <Empty art="runs" title="Aucune exécution pour l’instant">Les simulations et optimisations que vous lancez sont listées ici.</Empty>
       : <Panel><div className="table-wrap"><table>
         <thead><tr><th>Date</th><th>Type</th><th>Configuration</th><th className="r">SAR (W/kg)</th><th className="r">Débit (Mbit/s)</th><th className="r">Énergie (J)</th></tr></thead>
         <tbody>{runs.map(r => <tr key={r.id}>

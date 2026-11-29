@@ -62,3 +62,14 @@ export function useMeasure() {
   }, [])
   return [ref, w]
 }
+
+export function useTheme() {
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light')
+  const apply = useCallback((t) => {
+    document.documentElement.dataset.theme = t
+    try { localStorage.setItem('rfo:theme', t) } catch { /* ignore */ }
+    setTheme(t)
+  }, [])
+  const toggle = useCallback(() => apply(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'), [apply])
+  return [theme, toggle]
+}

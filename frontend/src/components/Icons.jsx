@@ -23,3 +23,8 @@ export function Logo({ size = 34 }) {
     </svg>
   )
 }
+export const IconSun = I(<><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /></>)
+export const IconMoon = I(<path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z" />)
+export const IconSearch = I(<><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></>)
+export const IconCheck = I(<path d="M5 12.5l4.5 4.5L19 7.5" />)
+export const IconBook = I(<><path d="M5 5.5A2.5 2.5 0 017.5 3H19v15H7.5A2.5 2.5 0 005 20.5z" /><path d="M5 20.5A2.5 2.5 0 007.5 23H19" transform="translate(0 -2)" /></>)

@@ -7,6 +7,7 @@ import { NumberField, Segmented, hasErrors } from '../components/Field'
 import LimitsFields from '../components/LimitsFields'
 import { Busy, ConstraintGauges, Empty, Notice, PageHead, Panel, Tiles } from '../components/Parts'
 import { IconDownload, IconPlay } from '../components/Icons'
+import { useToast } from '../components/Toast'
 
 const PRESETS = {
   'Référence': { txPower: 21, antennas: 8, distance: 50 },
@@ -23,6 +24,7 @@ export default function Simulation({ runs }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const started = useRef(false)
+  const toast = useToast()
 
   const invalid = hasErrors(scenario, SCENARIO_RULES) || hasErrors(design, { txPower: [0.01, 1000] }) || hasErrors(limits, LIMIT_RULES)
 
@@ -34,8 +36,9 @@ export default function Simulation({ runs }) {
         scenario: scenarioPayload(s),
       })
       setData(result)
+      toast('Simulation terminée', { detail: `${result.design.tx_power_w} W · ${result.design.n_antennas} antennes` })
       runs.add({ kind: 'simulation', title: `${result.design.tx_power_w} W · ${result.design.n_antennas} antennes · ${result.scenario.distance_m} m`, metrics: result.metrics, result })
-    } catch (e) { setError(e.message) } finally { setBusy(false) }
+    } catch (e) { setError(e.message); toast('Simulation impossible', { kind: 'bad', detail: 'Voir le message dans la page' }) } finally { setBusy(false) }
   }
   useEffect(() => { if (!data && !started.current) { started.current = true; run() } }, []) // eslint-disable-line
 
@@ -48,12 +51,12 @@ export default function Simulation({ runs }) {
 
   return <>
     <PageHead title="Simulation d’un scénario"
-      actions={data && <button className="btn ghost small" onClick={() => downloadFile('simulation.json', JSON.stringify(data, null, 2))}><IconDownload />Exporter</button>}>
+      actions={data && <button className="btn ghost small" onClick={() => { downloadFile('simulation.json', JSON.stringify(data, null, 2)); toast('Export téléchargé', { detail: 'simulation.json' }) }}><IconDownload />Exporter</button>}>
       Évaluez une configuration de station : exposition, élévation de température, qualité de liaison, énergie et coût.
     </PageHead>
     <div className="workbench">
       <aside className="stack">
-        <Panel title="Configuration">
+        <Panel title="Configuration" actions={<button className="btn ghost small" onClick={() => { setDesign({ txPower: 21, antennas: 8 }); setScenario(DEFAULT_SCENARIO); setLimits(DEFAULT_LIMITS); toast('Valeurs par défaut rétablies') }}>Réinitialiser</button>}>
           <div className="fields">
             <div className="field"><div className="lab">Scénarios types</div>
               <div className="chips">{Object.keys(PRESETS).map(n => <button key={n} className="chip" type="button" onClick={() => applyPreset(n)}>{n}</button>)}</div></div>
@@ -73,7 +76,7 @@ export default function Simulation({ runs }) {
       </aside>
       <div className="stack">
         {error && <Notice kind="error"><b>Simulation impossible.</b> {error}</Notice>}
-        {!data && !error && <Empty title="Aucun résultat">Lancez une simulation pour voir les marges par rapport aux limites.</Empty>}
+        {!data && !error && <Empty art="chart" title="Aucun résultat">Lancez une simulation pour voir les marges par rapport aux limites.</Empty>}
         {data && <>
           <Panel title="Marge par rapport aux contraintes"
             sub={`${data.design.tx_power_w} W · ${data.design.n_antennas} antennes · ${(data.scenario.frequency_hz / 1e9).toFixed(2)} GHz · ${data.scenario.distance_m} m`}

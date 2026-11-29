@@ -1,5 +1,10 @@
 import { IconAlert, IconInfo } from './Icons'
 import { fmt, METRICS } from '../lib/metrics'
+import { TERM_OF } from '../lib/glossary'
+import { useMounted } from '../lib/motion'
+import { AnimatedNumber } from './Motion'
+import Info from './Info'
+import Art from './Art'
 
 export function Notice({ kind = 'warn', children }) {
   return <div className={`notice ${kind === 'warn' ? '' : kind}`} role={kind === 'error' ? 'alert' : undefined}>
@@ -24,8 +29,8 @@ export function Tiles({ metrics, keys = ['sar10g_w_kg', 'delta_t_max_k', 'delta_
   if (!metrics) return null
   return <div className="tiles">
     {keys.map(k => <div className="tile" key={k}>
-      <span className="k">{METRICS[k].label}</span>
-      <span className="v">{fmt(metrics[k])}</span>
+      <span className="k">{METRICS[k].label}{TERM_OF[k] && <Info term={TERM_OF[k]} />}</span>
+      <span className="v"><AnimatedNumber value={metrics[k]} /></span>
       <span className="u">{METRICS[k].unit}</span>
     </div>)}
   </div>
@@ -35,6 +40,7 @@ export function Tiles({ metrics, keys = ['sar10g_w_kg', 'delta_t_max_k', 'delta_
 // linéaire pour celles à maximiser (débit, SINR). Le trait noir est la limite.
 export function MarginGauge({ metricKey, value, limit, limitLabel }) {
   const m = METRICS[metricKey]
+  const mounted = useMounted()
   const lower = m.better === 'lower'
   let pos, over, note
   if (lower) {
@@ -59,11 +65,11 @@ export function MarginGauge({ metricKey, value, limit, limitLabel }) {
   return (
     <div className="gauge-row">
       <div className="gauge-top">
-        <span className="gauge-name">{m.label}</span>
-        <span className="gauge-val">{fmt(value)}<small>{m.unit}</small></span>
+        <span className="gauge-name">{m.label}{TERM_OF[metricKey] && <Info term={TERM_OF[metricKey]} />}</span>
+        <span className="gauge-val"><AnimatedNumber value={value} /><small>{m.unit}</small></span>
       </div>
       <div className="gauge-track" role="img" aria-label={`${m.label} : ${fmt(value)} ${m.unit}, limite ${fmt(limit)} ${m.unit}`}>
-        <div className={`gauge-fill ${lower ? 'lower' : ''} ${over ? 'over' : ''}`} style={{ width: `${Math.max(1.5, Math.min(100, pos * 100))}%` }} />
+        <div className={`gauge-fill ${lower ? 'lower' : ''} ${over ? 'over' : ''}`} style={{ width: mounted ? `${Math.max(1.5, Math.min(100, pos * 100))}%` : '0%' }} />
         <div className="gauge-limit" style={{ left: `${limitPos * 100}%` }} data-label={`${limitLabel} ${fmt(limit)} ${m.unit}`} />
       </div>
       <div className="gauge-note" style={{ marginTop: 14 }}><span>{note}</span>{lower && <span style={{ color: 'var(--faint)' }}>échelle logarithmique</span>}</div>
@@ -80,6 +86,6 @@ export function ConstraintGauges({ metrics, limits }) {
   </div>
 }
 
-export function Empty({ title, children, action }) {
-  return <div className="empty"><h3>{title}</h3><p>{children}</p>{action}</div>
+export function Empty({ title, children, action, art }) {
+  return <div className="empty">{art && <Art kind={art} />}<h3>{title}</h3><p>{children}</p>{action}</div>
 }

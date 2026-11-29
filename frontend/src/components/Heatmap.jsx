@@ -13,7 +13,7 @@ export function ramp(name, t) {
 }
 export function rampCss(name) { return `linear-gradient(90deg, ${RAMPS[name][0]}, ${RAMPS[name][1]})` }
 
-export default function Heatmap({ powers, antennas, cells, metricKey, scale, rampName, selected, onSelect, optimum, digits }) {
+export default function Heatmap({ powers, antennas, cells, metricKey, scale, rampName, selected, onSelect, optimum, digits, reveal = false }) {
   // cells[r][c] = { metrics, feasible, error }
   const vals = cells.flat().filter(c => c.metrics).map(c => c.metrics[metricKey])
   const lo = Math.min(...vals), hi = Math.max(...vals)
@@ -31,13 +31,13 @@ export default function Heatmap({ powers, antennas, cells, metricKey, scale, ram
           <div className="hm-ylab">{n} ant.</div>
           {powers.map((p, c) => {
             const cell = cells[r][c]
-            if (!cell.metrics) return <div key={p} className="hm-cell" style={{ background: '#f1f3f5', color: '#8793a0', cursor: 'help' }} title={cell.error}>n/d</div>
+            if (!cell.metrics) return <div key={p} className="hm-cell" style={{ background: 'var(--line)', color: 'var(--faint)', cursor: 'help' }} title={cell.error}>n/d</div>
             const { bg, dark } = ramp(rampName, tOf(cell.metrics[metricKey]))
             const isSel = selected && selected[0] === r && selected[1] === c
             const isOpt = optimum && optimum[0] === r && optimum[1] === c
             return <button key={p} type="button" aria-pressed={!!isSel}
-              className={`hm-cell${cell.feasible ? '' : ' bad'}${isOpt ? ' opt' : ''}`}
-              style={{ background: bg, color: dark ? '#fff' : '#0e141b' }}
+              className={`hm-cell${cell.feasible ? '' : ' bad'}${isOpt ? ' opt' : ''}${reveal ? ' reveal' : ''}`}
+              style={{ background: bg, color: dark ? '#fff' : '#0e141b', '--r': r, '--c': c }}
               title={`${n} antennes · ${fmt(p, 2)} W · ${cell.feasible ? 'contraintes respectées' : 'contraintes violées'}`}
               onClick={() => onSelect([r, c])}><span>{fmt(cell.metrics[metricKey], digits)}</span></button>
           })}
